@@ -1,5 +1,6 @@
 import os
 import shutil
+from generate_page import generate_page, generate_pages_recursive
 
 
 def copy_directory(source, destination):
@@ -39,6 +40,12 @@ def main():
     print("Copying static files...")
     copy_directory(source, destination)
     print("Copy complete!")
+
+    generate_pages_recursive(
+        "content",
+        "template.html",
+        "public"
+    )
 
 
 if __name__ == "__main__":
