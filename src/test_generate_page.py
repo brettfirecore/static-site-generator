@@ -108,5 +108,77 @@ class TestGeneratePage(unittest.TestCase):
             self.assertNotIn("{{ Title }}", html)
             self.assertNotIn("{{ Content }}", html)
 
+
+class TestBasepath(unittest.TestCase):
+
+    def check_basepath(self, basepath):
+        # Create temporary files and directories.
+        with tempfile.TemporaryDirectory() as directory:
+
+            markdown_path = os.path.join(directory, "index.md")
+            template_path = os.path.join(directory, "template.html")
+            dest_path = os.path.join(directory, "index.html")
+
+            # Create Markdown containing an image and links.
+            with open(markdown_path, "w", encoding="utf-8") as file:
+                file.write(
+                    "# Hello\n\n"
+                    "![Tolkien](/images/tolkien.png)\n\n"
+                    "[Contact](/contact/)\n\n"
+                    "[GitHub](https://github.com/)"
+                )
+
+            # Create the HTML template.
+            with open(template_path, "w", encoding="utf-8") as file:
+                file.write(
+                    "<html>"
+                    '<link href="/index.css" rel="stylesheet">'
+                    "<title>{{ Title }}</title>"
+                    "<body>{{ Content }}</body>"
+                    "</html>"
+                )
+
+            # Generate the page using the supplied basepath.
+            generate_page(
+                markdown_path,
+                template_path,
+                dest_path,
+                basepath,
+            )
+
+            # Read the generated HTML.
+            with open(dest_path, "r", encoding="utf-8") as file:
+                html = file.read()
+
+            # Verify the stylesheet path.
+            self.assertIn(
+                f'href="{basepath}index.css"',
+                html,
+            )
+
+            # Verify the image path.
+            self.assertIn(
+                f'src="{basepath}images/tolkien.png"',
+                html,
+            )
+
+            # Verify the internal link.
+            self.assertIn(
+                f'href="{basepath}contact/"',
+                html,
+            )
+
+            # External links should remain unchanged.
+            self.assertIn(
+                'href="https://github.com/"',
+                html,
+            )
+
+    def test_local_basepath(self):
+        self.check_basepath("/")
+
+    def test_production_basepath(self):
+        self.check_basepath("/static-site-generator/")
+
 if __name__ == "__main__":
     unittest.main()

@@ -16,7 +16,12 @@ def extract_title(markdown):
     raise Exception("No H1 header found")
 
 
-def generate_page(from_path, template_path, dest_path):
+def generate_page(
+    from_path,
+    template_path,
+    dest_path,
+    basepath="/",
+):
     # Display the page generation progress.
     print(
         f"Generating page from {from_path} "
@@ -44,6 +49,18 @@ def generate_page(from_path, template_path, dest_path):
     full_html = template.replace("{{ Title }}", title)
     full_html = full_html.replace("{{ Content }}", html)
 
+    # Update absolute links with the selected basepath.
+    full_html = full_html.replace(
+        'href="/',
+        f'href="{basepath}',
+    )
+
+    # Update image and other resource paths.
+    full_html = full_html.replace(
+        'src="/',
+        f'src="{basepath}',
+    )
+
     # Determine the destination directory.
     dest_dir = os.path.dirname(dest_path)
 
@@ -60,6 +77,7 @@ def generate_pages_recursive(
     dir_path_content,
     template_path,
     dest_dir_path,
+    basepath="/",
 ):
     # Create the destination directory if it doesn't exist.
     os.makedirs(dest_dir_path, exist_ok=True)
@@ -71,23 +89,26 @@ def generate_pages_recursive(
         source_path = os.path.join(dir_path_content, entry)
         dest_path = os.path.join(dest_dir_path, entry)
 
-        # If the entry is a directory, recursively explore it.
+        # Recursively explore subdirectories.
         if os.path.isdir(source_path):
             generate_pages_recursive(
                 source_path,
                 template_path,
                 dest_path,
+                basepath,
             )
 
-        # If the entry is a Markdown file, generate HTML.
+        # Convert Markdown files into HTML.
         elif os.path.isfile(source_path) and entry.endswith(".md"):
 
             # Replace the .md extension with .html.
             dest_path = str(Path(dest_path).with_suffix(".html"))
 
-            # Reuse our existing page generation function.
+            # Generate the page using the selected basepath.
             generate_page(
                 source_path,
                 template_path,
                 dest_path,
+                basepath,
             )
+            
